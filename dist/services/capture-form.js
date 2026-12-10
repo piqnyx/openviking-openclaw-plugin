@@ -1,3 +1,4 @@
+import { tidyRecordedText } from "../text-utils.js";
 /** A message timestamp as the server takes it: numbers below 1e11 are seconds. */
 export function normalizeTimestamp(value) {
     if (typeof value === "number" && Number.isFinite(value)) {
@@ -46,10 +47,8 @@ export function coalesceConsecutiveToolMessages(messages) {
 export function toOvParts(msg) {
     return msg.parts.map((part) => {
         if (part.type === "text") {
-            const cleaned = part.text
-                .replace(/<relevant-memories>[\s\S]*?<\/relevant-memories>/gi, " ")
-                .replace(/\s+/g, " ")
-                .trim();
+            // piqnyx (PLAN-stroki): tidied, not squeezed into one line -- the text keeps its line breaks.
+            const cleaned = tidyRecordedText(part.text.replace(/<relevant-memories>[\s\S]*?<\/relevant-memories>/gi, " "));
             return { type: "text", text: cleaned };
         }
         return {
