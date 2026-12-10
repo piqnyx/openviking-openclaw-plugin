@@ -116,7 +116,8 @@ describe("digest service trigger", () => {
       [{ role: "user", content: [{ type: "text", text: merged }] }],
       0,
     );
-    expect(messages).toEqual([{ role: "user", parts: [{ type: "text", text: merged.replace(/\s+/g, " ") }] }]);
+    // PLAN-stroki: recorded with its line breaks (it was squeezed into one line before).
+    expect(messages).toEqual([{ role: "user", parts: [{ type: "text", text: merged }] }]);
   });
 
   it("records Eva's answer as before: a leading marker dropped, nothing cut", () => {
@@ -124,7 +125,8 @@ describe("digest service trigger", () => {
       [{ role: "assistant", content: [{ type: "text", text: `::digest-trigger::\n${TELL}\n\nВот новости.` }] }],
       0,
     );
-    expect(messages).toEqual([{ role: "assistant", parts: [{ type: "text", text: `${TELL} Вот новости.` }] }]);
+    // PLAN-stroki: recorded with its line breaks (it was squeezed into one line before).
+    expect(messages).toEqual([{ role: "assistant", parts: [{ type: "text", text: `${TELL}\n\nВот новости.` }] }]);
   });
 
   it("records the phrase, not the marker, for the user turn of a digest", () => {

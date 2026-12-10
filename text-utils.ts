@@ -76,6 +76,35 @@ const TOOL_PLACEHOLDER_RE = /^\s*\[tool(?::\s*|Use:\s*)[^\]]+\]\s*$/i;
 const SERVICE_TRIGGER_HEAD_RE = /^::(?:digest|weather)-trigger::(?=\s|$)/;
 
 export function sanitizeUserTextForCapture(text: string): string {
+  return cleanCaptureText(text, (cleaned) => cleaned.replace(/\s+/g, " ").trim());
+}
+
+/**
+ * PLAN-stroki: the text a message is recorded in Viking with -- the same cuts as
+ * `sanitizeUserTextForCapture`, but its line breaks kept (it squeezed every text into one line, and Eva saw
+ * her past answers so). The recall query and the capture decisions keep the one-line form.
+ */
+export function cleanRecordedText(text: string): string {
+  return cleanCaptureText(text, tidyRecordedText);
+}
+
+/**
+ * PLAN-stroki: the line breaks of a recorded text made one kind and tidied, nothing squeezed. The separators
+ * the server would split a record on (it writes JSON without escaping them and reads it line by line) become
+ * line breaks; spaces at line ends go, lines of spaces become empty, more than one empty line in a row -- one.
+ * Indents and the spaces inside a line stay.
+ */
+export function tidyRecordedText(text: string): string {
+  return text
+    .replace(/\r\n?|[\u2028\u0085]/g, "\n")
+    .replace(/\u2029/g, "\n\n")
+    .replace(/[^\S\n]+$/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** The cuts both forms share; `finish` gives the whitespace its form, before the service trigger's head goes. */
+function cleanCaptureText(text: string, finish: (cleaned: string) => string): string {
   // Drop legacy synthetic tool placeholders before they reach memory extraction.
   if (TOOL_PLACEHOLDER_RE.test(text)) {
     return "";
@@ -89,7 +118,7 @@ export function sanitizeUserTextForCapture(text: string): string {
     }
     return "";
   }
-  const cleaned = text
+  const cut = text
     .replace(REPLY_DIRECTIVE_TAG_RE, " ")
     .replace(OPENVIKING_CONTEXT_BLOCK_RE, " ")
     .replace(RELEVANT_MEMORIES_BLOCK_RE, " ")
@@ -104,10 +133,8 @@ export function sanitizeUserTextForCapture(text: string): string {
     )
     .replace(LEADING_TIMESTAMP_PREFIX_RE, "")
     .replace(SUBAGENT_CONTEXT_RE, "")
-    .replace(/\u0000/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return cleaned.replace(SERVICE_TRIGGER_HEAD_RE, "").trim();
+    .replace(/\u0000/g, "");
+  return finish(cut).replace(SERVICE_TRIGGER_HEAD_RE, "").trim();
 }
 
 export function stripOpenVikingContextInjection(text: string): string {
@@ -355,7 +382,8 @@ function extractPartText(content: unknown): string {
         parts.push((b.text as string).trim());
       }
     }
-    return parts.join(" ");
+    // PLAN-stroki: the blocks of one message are its lines; the one-line forms squeeze the break anyway.
+    return parts.join("\n");
   }
   return "";
 }
@@ -485,7 +513,8 @@ export function extractMessageForCapture(
 
   if (text) {
     // 使用 sanitizeUserTextForCapture 清理所有噪音（Sender 元数据、时间戳等）
-    const cleanedText = sanitizeUserTextForCapture(text);
+    // piqnyx (PLAN-stroki): the same cuts, the line breaks kept -- this is the text recorded in Viking.
+    const cleanedText = cleanRecordedText(text);
     if (cleanedText) {
       // 保持原始 role，assistant 保持 assistant，user 保持 user
       const ovRole: "user" | "assistant" = role === "assistant" ? "assistant" : "user";

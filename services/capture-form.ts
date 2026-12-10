@@ -1,4 +1,4 @@
-import type { ExtractedMessage } from "../text-utils.js";
+import { tidyRecordedText, type ExtractedMessage } from "../text-utils.js";
 
 /*
  * The capture form: how transcript messages become the messages the server stores. One place for
@@ -72,10 +72,8 @@ export type RecordedOvPart =
 export function toOvParts(msg: ExtractedMessage): RecordedOvPart[] {
   return msg.parts.map((part) => {
     if (part.type === "text") {
-      const cleaned = part.text
-        .replace(/<relevant-memories>[\s\S]*?<\/relevant-memories>/gi, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+      // piqnyx (PLAN-stroki): tidied, not squeezed into one line -- the text keeps its line breaks.
+      const cleaned = tidyRecordedText(part.text.replace(/<relevant-memories>[\s\S]*?<\/relevant-memories>/gi, " "));
       return { type: "text" as const, text: cleaned };
     }
     return {
